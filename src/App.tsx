@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { DetectIcon, SignalIcon, KeepIcon } from './icons'
 
 const steps = [
   {
@@ -6,18 +7,21 @@ const steps = [
     label: 'Detect',
     heading: 'Detect',
     description: 'Churn-risk signal is picked up from support, order, and marketing activity.',
+    Icon: DetectIcon,
   },
   {
     id: 'signal',
     label: 'Signal',
     heading: 'Signal',
     description: 'Flagged conversations surface in the inbox with a clear explanation of why.',
+    Icon: SignalIcon,
   },
   {
     id: 'keep',
     label: 'Keep',
     heading: 'Keep',
     description: 'One click launches an AI-drafted win-back message.',
+    Icon: KeepIcon,
   },
 ] as const
 
@@ -27,28 +31,52 @@ function App() {
   const [activeStep, setActiveStep] = useState<StepId>('detect')
   const active = steps.find((step) => step.id === activeStep)!
 
+  const tabRefs = useRef<Partial<Record<StepId, HTMLButtonElement>>>({})
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 })
+
+  useLayoutEffect(() => {
+    const node = tabRefs.current[activeStep]
+    if (node) {
+      setIndicator({ left: node.offsetLeft, width: node.offsetWidth })
+    }
+  }, [activeStep])
+
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <header className="flex items-center gap-2 border-b border-gray-200 px-6 py-4">
-        <img src="/armin-logo-blue.svg" alt="Chatarmin" className="h-5 w-auto" />
-        <span className="text-sm font-medium text-gray-400">Signal</span>
+      <header className="flex h-16 items-center gap-2 border-b border-gray-200 px-6">
+        <img src="/armin-logo-blue.svg" alt="Chatarmin" className="h-4 w-auto" />
 
         <div className="flex flex-1 justify-center">
-          <div className="inline-flex gap-1 rounded-lg bg-gray-100 p-1">
-            {steps.map((step) => (
-              <button
-                key={step.id}
-                type="button"
-                onClick={() => setActiveStep(step.id)}
-                className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-                  step.id === activeStep
-                    ? 'bg-white text-brand shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                {step.label}
-              </button>
-            ))}
+          <div className="relative inline-flex gap-2">
+            <span
+              className="pointer-events-none absolute inset-y-0 rounded-lg border border-[#EBE6E7] bg-white shadow-[0_2px_4px_0_rgba(0,0,0,0.15)] transition-all duration-300 ease-out"
+              style={{ left: indicator.left, width: indicator.width }}
+            />
+            {steps.map((step) => {
+              const isActive = step.id === activeStep
+              return (
+                <button
+                  key={step.id}
+                  ref={(node) => {
+                    tabRefs.current[step.id] = node ?? undefined
+                  }}
+                  type="button"
+                  onClick={() => setActiveStep(step.id)}
+                  className={`group relative z-10 flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                    isActive ? 'text-gray-900' : 'text-[#999999] hover:text-black'
+                  }`}
+                >
+                  <span
+                    className={`transition-colors ${
+                      isActive ? 'text-brand' : 'text-[#999999] group-hover:text-black'
+                    }`}
+                  >
+                    <step.Icon />
+                  </span>
+                  {step.label}
+                </button>
+              )
+            })}
           </div>
         </div>
       </header>
