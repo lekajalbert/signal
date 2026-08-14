@@ -50,10 +50,10 @@ function getSignalReasons(row: Conversation): string[] {
   return reasons
 }
 
-export default function SignalPage() {
+export default function SignalPage({ initialSelectedId }: { initialSelectedId?: string }) {
   const [activeFilter, setActiveFilter] = useState<FilterOption>('All')
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedId, setSelectedId] = useState(signalConversations[0].id)
+  const [selectedId, setSelectedId] = useState(initialSelectedId ?? signalConversations[0].id)
   const [draft, setDraft] = useState('')
 
   useEffect(() => {

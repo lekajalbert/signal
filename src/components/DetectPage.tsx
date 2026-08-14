@@ -177,7 +177,7 @@ function DetailRow({ label, value, Icon }: { label: string; value: string; Icon:
 
 type OpenMenu = 'sort' | 'filter' | 'view' | 'export' | null
 
-export default function DetectPage() {
+export default function DetectPage({ onContact }: { onContact: (clientId: string) => void }) {
   const [activeFilter, setActiveFilter] = useState<FilterOption>('All')
 
   const filterRefs = useRef<Partial<Record<FilterOption, HTMLButtonElement>>>({})
@@ -751,7 +751,10 @@ export default function DetectPage() {
                           <td className="px-4 py-3">
                             <button
                               type="button"
-                              onClick={(event) => event.stopPropagation()}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                onContact(row.id)
+                              }}
                               className="flex cursor-pointer items-center gap-1.5 rounded-sm bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand/90"
                             >
                               <ContactIcon />
@@ -887,6 +890,10 @@ export default function DetectPage() {
               <div className="border-t border-gray-100 px-6 py-5">
                 <button
                   type="button"
+                  onClick={() => {
+                    closeClientPanel()
+                    onContact(selectedClient.id)
+                  }}
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand/90"
                 >
                   <ContactIcon />

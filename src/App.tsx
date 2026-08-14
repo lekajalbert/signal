@@ -37,6 +37,12 @@ const teamAvatars = [
 function App() {
   const [activeStep, setActiveStep] = useState<StepId>('detect')
   const active = steps.find((step) => step.id === activeStep)!
+  const [signalTargetId, setSignalTargetId] = useState<string | undefined>(undefined)
+
+  function handleContact(clientId: string) {
+    setSignalTargetId(clientId)
+    setActiveStep('signal')
+  }
 
   const tabRefs = useRef<Partial<Record<StepId, HTMLButtonElement>>>({})
   const [indicator, setIndicator] = useState({ left: 0, width: 0 })
@@ -105,9 +111,9 @@ function App() {
       </header>
 
       {activeStep === 'detect' ? (
-        <DetectPage />
+        <DetectPage onContact={handleContact} />
       ) : activeStep === 'signal' ? (
-        <SignalPage />
+        <SignalPage initialSelectedId={signalTargetId} />
       ) : (
         <main className="flex flex-1 flex-col items-center justify-center px-6">
           <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm">
