@@ -1,5 +1,9 @@
+import { useState } from 'react'
 import { conversations } from '../data/conversations'
 import { SearchIcon } from '../icons'
+
+const filterOptions = ['All', 'High risk', 'Watch', 'Stable'] as const
+type FilterOption = (typeof filterOptions)[number]
 
 function StatCard({ label, value, valueClassName = 'text-gray-900' }: { label: string; value: string; valueClassName?: string }) {
   return (
@@ -11,6 +15,8 @@ function StatCard({ label, value, valueClassName = 'text-gray-900' }: { label: s
 }
 
 export default function DetectPage() {
+  const [activeFilter, setActiveFilter] = useState<FilterOption>('All')
+
   const flaggedToday = conversations.length
   const highRiskCount = conversations.filter((c) => c.risk === 'high').length
   const watchingCount = 3
@@ -40,6 +46,24 @@ export default function DetectPage() {
         <StatCard label="High risk" value={String(highRiskCount)} valueClassName="text-red-600" />
         <StatCard label="Watching" value={String(watchingCount)} valueClassName="text-amber-500" />
         <StatCard label="LTV at risk" value={ltvAtRisk} />
+      </div>
+
+      <div className="mt-6 inline-flex gap-1">
+        {filterOptions.map((option) => {
+          const isActive = option === activeFilter
+          return (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setActiveFilter(option)}
+              className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                isActive ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              {option}
+            </button>
+          )
+        })}
       </div>
     </div>
   )
