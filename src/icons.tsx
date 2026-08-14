@@ -20,6 +20,130 @@ export function SignalIcon() {
   )
 }
 
+export function SearchIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4">
+      <circle cx="7" cy="7" r="5" />
+      <path d="M11 11L14.5 14.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function GridIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+      <rect x="1" y="1" width="6" height="6" rx="1" />
+      <rect x="9" y="1" width="6" height="6" rx="1" />
+      <rect x="1" y="9" width="6" height="6" rx="1" />
+      <rect x="9" y="9" width="6" height="6" rx="1" />
+    </svg>
+  )
+}
+
+export function SortIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 3V13M4 3L1.5 5.5M4 3L6.5 5.5" />
+      <path d="M12 13V3M12 13L14.5 10.5M12 13L9.5 10.5" />
+    </svg>
+  )
+}
+
+export function FilterIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+      <path d="M2 4H14" />
+      <path d="M4.5 8H11.5" />
+      <path d="M7 12H9" />
+    </svg>
+  )
+}
+
+export function SettingsIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3">
+      <circle cx="8" cy="8" r="2.3" />
+      <path
+        d="M8 1.5V3.2M8 12.8V14.5M14.5 8H12.8M3.2 8H1.5M12.5 3.5L11.3 4.7M4.7 11.3L3.5 12.5M12.5 12.5L11.3 11.3M4.7 4.7L3.5 3.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+export function ExportIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 1.5V10" />
+      <path d="M4.5 7L8 10.5L11.5 7" />
+      <path d="M2.5 13H13.5" />
+    </svg>
+  )
+}
+
+export function ArrowDownIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 2V10M6 10L2.5 6.5M6 10L9.5 6.5" />
+    </svg>
+  )
+}
+
+export function ArrowUpIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 10V2M6 2L2.5 5.5M6 2L9.5 5.5" />
+    </svg>
+  )
+}
+
+export function HighRiskDot() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <circle cx="8" cy="8" r="8" fill="#EF4444" />
+      <rect x="7.25" y="4" width="1.5" height="5" rx="0.75" fill="white" />
+      <circle cx="8" cy="11.25" r="0.9" fill="white" />
+    </svg>
+  )
+}
+
+export function WatchDot() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d="M8 2L15 14H1L8 2Z" fill="#F59E0B" />
+      <rect x="7.3" y="6.5" width="1.4" height="4" rx="0.7" fill="white" />
+      <circle cx="8" cy="11.8" r="0.8" fill="white" />
+    </svg>
+  )
+}
+
+export function StableDot() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <circle cx="8" cy="8" r="8" fill="#22C55E" />
+      <path d="M4.5 8.2L6.8 10.5L11.5 5.5" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </svg>
+  )
+}
+
+export function ChatContactIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+      <circle cx="8" cy="8" r="7" fill="#4361EE" />
+      <path d="M5 8.5L7 10.5L11 6" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function MailContactIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#6B7280" strokeWidth="1.3">
+      <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" />
+      <path d="M2 4.5L8 9L14 4.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function KeepIcon() {
   return (
     <svg className="h-4 w-auto shrink-0" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
