@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
-import { conversations, type RiskLevel } from '../data/conversations'
+import { conversations, type Conversation, type RiskLevel } from '../data/conversations'
 import { messagesByConversation } from '../data/messages'
 import { healthStyles, healthLabel, companyLogos, portraitIds, portraitUrl } from '../lib/conversationDisplay'
-import { SearchIcon, SendIcon, HighRiskIcon, WatchIcon } from '../icons'
+import { parseTrend, daysBetween } from '../lib/format'
+import { SearchIcon, SendIcon, SignalIcon, KeepIcon, HighRiskIcon, WatchIcon } from '../icons'
+
+const TODAY = '2026-08-14'
 
 const signalConversations = conversations.filter((row) => row.risk !== 'stable')
 
@@ -17,6 +20,34 @@ const filterToRisk: Partial<Record<FilterOption, RiskLevel>> = {
 const filterIcons: Partial<Record<FilterOption, typeof HighRiskIcon>> = {
   'High risk': HighRiskIcon,
   Watch: WatchIcon,
+}
+
+function getSignalReasons(row: Conversation): string[] {
+  const reasons: string[] = []
+  const trendValue = parseTrend(row.trend)
+  const daysSinceActivity = daysBetween(row.lastActivityDate, TODAY)
+
+  if (row.risk === 'high') {
+    reasons.push(`Health score critical at ${row.healthScore}/100`)
+  } else if (row.risk === 'watch') {
+    reasons.push(`Health score slipping, now ${row.healthScore}/100`)
+  }
+
+  if (row.trendDirection === 'down') {
+    reasons.push(`Order value down ${Math.abs(trendValue)}% over the last 30 days`)
+  } else if (row.trendDirection === 'up') {
+    reasons.push(`Order value recovering, up ${trendValue}% since last flag`)
+  }
+
+  if (daysSinceActivity >= 5) {
+    reasons.push(`No response in ${daysSinceActivity} days`)
+  }
+
+  if (row.engagementStatus === 'not_contacted') {
+    reasons.push('No outreach attempted yet')
+  }
+
+  return reasons
 }
 
 export default function SignalPage() {
@@ -42,6 +73,7 @@ export default function SignalPage() {
   const thread = messagesByConversation[selected.id] ?? []
   const CompanyLogo = companyLogos[selected.company]
   const selectedPortraitId = portraitIds[selected.id]
+  const reasons = getSignalReasons(selected)
 
   return (
     <div className="flex h-[calc(100vh-4rem)] bg-white">
@@ -188,6 +220,60 @@ export default function SignalPage() {
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="w-80 shrink-0 overflow-y-auto border-l border-gray-100 px-5 py-5">
+        <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+          <span className="text-brand">
+            <SignalIcon />
+          </span>
+          Why this was flagged
+        </div>
+        <ul className="mt-3 space-y-2">
+          {reasons.map((reason) => (
+            <li key={reason} className="flex items-start gap-2 rounded-lg border border-red-100 bg-red-50/60 px-3 py-2 text-sm text-red-700">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+              {reason}
+            </li>
+          ))}
+        </ul>
+
+        <div className="my-5 h-px bg-gray-100" />
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3">
+            <div className="text-xs text-gray-400">Lifetime value</div>
+            <div className="mt-1 text-base font-semibold text-gray-900">{selected.ltv}</div>
+          </div>
+          <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3">
+            <div className="text-xs text-gray-400">Trend</div>
+            <div
+              className={`mt-1 text-base font-semibold ${
+                selected.trendDirection === 'down' ? 'text-red-600' : selected.trendDirection === 'up' ? 'text-green-600' : 'text-gray-900'
+              }`}
+            >
+              {selected.trend}
+            </div>
+          </div>
+          <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3">
+            <div className="text-xs text-gray-400">Segment</div>
+            <div className="mt-1 text-base font-semibold text-gray-900">{selected.segment}</div>
+          </div>
+          <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3">
+            <div className="text-xs text-gray-400">Health score</div>
+            <div className="mt-1 text-base font-semibold text-gray-900">{selected.healthScore}</div>
+          </div>
+        </div>
+
+        <div className="my-5 h-px bg-gray-100" />
+
+        <button
+          type="button"
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand/90"
+        >
+          <KeepIcon />
+          Draft win-back message
+        </button>
       </div>
     </div>
   )
