@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { conversations, type RiskLevel } from '../data/conversations'
+import { conversations, type Conversation, type RiskLevel, type EngagementStatus } from '../data/conversations'
 import {
   SearchIcon,
   SortIcon,
@@ -20,8 +20,14 @@ import {
   HighRiskDot,
   WatchDot,
   StableDot,
-  ChatContactIcon,
-  MailContactIcon,
+  ContactIcon,
+  CloseIcon,
+  TagIcon,
+  BuildingIcon,
+  ChecklistIcon,
+  WaterdropLogo,
+  MarcOPoloLogo,
+  NewBalanceLogo,
 } from '../icons'
 
 const filterOptions = ['All', 'High risk', 'Watch', 'Stable'] as const
@@ -57,6 +63,19 @@ const healthLabel: Record<RiskLevel, string> = {
   stable: 'Stable',
 }
 
+const engagementStyles: Record<EngagementStatus, { label: string; className: string }> = {
+  not_contacted: { label: 'Not contacted', className: 'bg-gray-100 text-gray-500' },
+  contacted: { label: 'Contacted', className: 'bg-blue-50 text-blue-600' },
+  communicated: { label: 'Communicated', className: 'bg-violet-50 text-violet-600' },
+  finalized: { label: 'Finalized', className: 'bg-green-50 text-green-600' },
+}
+
+const companyLogos: Record<string, typeof WaterdropLogo> = {
+  Waterdrop: WaterdropLogo,
+  "Marc O'Polo": MarcOPoloLogo,
+  'New Balance': NewBalanceLogo,
+}
+
 const portraitIds: Record<string, number> = {
   'tobias-reiter': 220453,
   'lena-vogt': 774909,
@@ -77,7 +96,7 @@ const sortOptions: { field: SortField; label: string }[] = [
 
 const segmentOptions = ['VIP', 'Repeat buyer', 'First-time buyer']
 
-type ColumnKey = 'segment' | 'company' | 'ltv' | 'trend' | 'activity' | 'contact'
+type ColumnKey = 'segment' | 'company' | 'ltv' | 'trend' | 'activity' | 'status' | 'contact'
 
 const columnOptions: { key: ColumnKey; label: string }[] = [
   { key: 'segment', label: 'Segment' },
@@ -85,6 +104,7 @@ const columnOptions: { key: ColumnKey; label: string }[] = [
   { key: 'ltv', label: 'LTV' },
   { key: 'trend', label: 'Trend' },
   { key: 'activity', label: 'Activity' },
+  { key: 'status', label: 'Status' },
   { key: 'contact', label: 'Contact' },
 ]
 
@@ -95,6 +115,10 @@ function parseLtv(ltv: string): number {
 function parseTrend(trend: string): number {
   if (trend === 'n/a') return 0
   return Number(trend.replace('%', '')) || 0
+}
+
+function formatDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 
 function csvEscape(value: string): string {
@@ -176,6 +200,29 @@ function StatCard({ label, value, comparison, changeValue, changeDirection, sent
   )
 }
 
+function DetailStat({ label, value, valueClassName = 'text-gray-900' }: { label: string; value: string; valueClassName?: string }) {
+  return (
+    <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3">
+      <div className="text-xs text-gray-400">{label}</div>
+      <div className={`mt-1 text-base font-semibold ${valueClassName}`}>{value}</div>
+    </div>
+  )
+}
+
+function DetailRow({ label, value, Icon }: { label: string; value: string; Icon: typeof WalletIcon }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+        <Icon />
+      </span>
+      <div className="flex flex-1 items-center justify-between gap-3">
+        <span className="text-sm text-gray-500">{label}</span>
+        <span className="text-sm font-medium text-gray-900">{value}</span>
+      </div>
+    </div>
+  )
+}
+
 type OpenMenu = 'sort' | 'filter' | 'view' | 'export' | null
 
 export default function DetectPage() {
@@ -236,6 +283,7 @@ export default function DetectPage() {
     ltv: true,
     trend: true,
     activity: true,
+    status: true,
     contact: true,
   })
 
@@ -243,9 +291,25 @@ export default function DetectPage() {
     setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
+  const [searchTerm, setSearchTerm] = useState('')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+
+  const [selectedClient, setSelectedClient] = useState<Conversation | null>(null)
+  const [isPanelOpen, setIsPanelOpen] = useState(false)
+
+  function openClientPanel(row: Conversation) {
+    setSelectedClient(row)
+    setIsPanelOpen(true)
+  }
+
+  function closeClientPanel() {
+    setIsPanelOpen(false)
+  }
+
   const flaggedToday = conversations.length
   const highRiskCount = conversations.filter((c) => c.risk === 'high').length
-  const watchingCount = 3
+  const watchingCount = conversations.filter((c) => c.risk === 'watch').length
   const ltvAtRisk = '€4,270'
 
   const visibleGroups =
@@ -255,6 +319,21 @@ export default function DetectPage() {
     let rows = conversations.filter((c) => c.risk === risk)
     if (segmentFilter.size > 0) {
       rows = rows.filter((row) => segmentFilter.has(row.segment))
+    }
+    if (dateFrom) {
+      rows = rows.filter((row) => row.lastActivityDate >= dateFrom)
+    }
+    if (dateTo) {
+      rows = rows.filter((row) => row.lastActivityDate <= dateTo)
+    }
+    if (searchTerm.trim()) {
+      const term = searchTerm.trim().toLowerCase()
+      rows = rows.filter(
+        (row) =>
+          row.name.toLowerCase().includes(term) ||
+          row.company.toLowerCase().includes(term) ||
+          row.segment.toLowerCase().includes(term),
+      )
     }
     if (sortField) {
       rows = [...rows].sort((a, b) => {
@@ -270,7 +349,7 @@ export default function DetectPage() {
   }
 
   function getExportData() {
-    const header = ['Name', 'Segment', 'Company', 'Health', 'Score', 'LTV', 'Trend', 'Contact method']
+    const header = ['Name', 'Segment', 'Company', 'Health', 'Score', 'LTV', 'Trend', 'Status', 'Last activity', 'Contact method']
     const rows = visibleGroups.flatMap((group) =>
       getRowsForGroup(group.risk).map((row) => [
         row.name,
@@ -280,6 +359,8 @@ export default function DetectPage() {
         String(row.healthScore),
         row.ltv,
         row.trend,
+        engagementStyles[row.engagementStatus].label,
+        row.lastActivityDate,
         row.contactMethod,
       ]),
     )
@@ -318,22 +399,15 @@ export default function DetectPage() {
 
   const visibleColumnCount = 2 + columnOptions.filter((column) => visibleColumns[column.key]).length
 
+  const activeDateFilterCount = (dateFrom ? 1 : 0) + (dateTo ? 1 : 0)
+  const activeFilterCount = segmentFilter.size + activeDateFilterCount
+
   return (
     <div className="flex-1 px-8 py-8">
       <div className="flex items-start justify-between gap-6">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Detect</h1>
           <p className="mt-1 text-gray-500">Conversations where churn risk is rising, ranked by signal strength.</p>
-        </div>
-        <div className="relative">
-          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
-            <SearchIcon />
-          </span>
-          <input
-            type="text"
-            placeholder="Search conversations..."
-            className="w-64 rounded-lg border border-gray-200 py-2 pl-9 pr-3 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20"
-          />
         </div>
       </div>
 
@@ -376,7 +450,7 @@ export default function DetectPage() {
         />
       </div>
 
-      <div className="mt-10 flex items-center justify-between">
+      <div className="mt-10 flex items-center justify-between gap-4">
         <div className="relative inline-flex gap-1 rounded-lg border border-[#EBE6E7] bg-white p-1">
           <span
             className="pointer-events-none absolute inset-y-1 rounded bg-brand shadow-[0_2px_4px_0_rgba(0,0,0,0.15)] transition-all duration-300 ease-out"
@@ -405,12 +479,25 @@ export default function DetectPage() {
         </div>
 
         <div ref={actionsRef} className="flex items-center gap-2">
+          <div className="relative">
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
+              <SearchIcon />
+            </span>
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Search conversations..."
+              className="w-56 rounded-lg border border-gray-200 py-1.5 pl-9 pr-3 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20"
+            />
+          </div>
+
           <div className="flex items-center rounded-lg border border-gray-200 bg-white">
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setOpenMenu(openMenu === 'sort' ? null : 'sort')}
-                className={`flex cursor-pointer items-center gap-1.5 rounded-l-lg px-3 py-1.5 text-sm hover:bg-gray-50 ${
+                className={`flex cursor-pointer items-center gap-1.5 rounded-l-lg px-3 py-1.5 text-sm hover:bg-brand/10 ${
                   sortField ? 'text-brand' : 'text-gray-700'
                 }`}
               >
@@ -424,7 +511,7 @@ export default function DetectPage() {
                       key={option.field}
                       type="button"
                       onClick={() => handleSortClick(option.field)}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-1.5 text-left text-sm hover:bg-gray-50 ${
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-1.5 text-left text-sm hover:bg-brand/10 ${
                         sortField === option.field ? 'font-medium text-brand' : 'text-gray-700'
                       }`}
                     >
@@ -439,7 +526,7 @@ export default function DetectPage() {
                       <button
                         type="button"
                         onClick={() => setSortField(null)}
-                        className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-500 hover:bg-gray-50"
+                        className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-500 hover:bg-brand/10"
                       >
                         Clear sort
                       </button>
@@ -455,25 +542,25 @@ export default function DetectPage() {
               <button
                 type="button"
                 onClick={() => setOpenMenu(openMenu === 'filter' ? null : 'filter')}
-                className={`flex cursor-pointer items-center gap-1.5 rounded-r-lg px-3 py-1.5 text-sm hover:bg-gray-50 ${
-                  segmentFilter.size > 0 ? 'text-brand' : 'text-gray-700'
+                className={`flex cursor-pointer items-center gap-1.5 rounded-r-lg px-3 py-1.5 text-sm hover:bg-brand/10 ${
+                  activeFilterCount > 0 ? 'text-brand' : 'text-gray-700'
                 }`}
               >
                 <FilterIcon />
                 Filter
-                {segmentFilter.size > 0 && (
+                {activeFilterCount > 0 && (
                   <span className="flex h-4 w-4 items-center justify-center rounded-full bg-brand text-[10px] font-medium text-white">
-                    {segmentFilter.size}
+                    {activeFilterCount}
                   </span>
                 )}
               </button>
               {openMenu === 'filter' && (
-                <div className="absolute right-0 top-full z-20 mt-2 w-52 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                <div className="absolute right-0 top-full z-20 mt-2 w-64 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
                   <div className="px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-gray-400">Segment</div>
                   {segmentOptions.map((segment) => (
                     <label
                       key={segment}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm text-gray-700 hover:bg-brand/10"
                     >
                       <input
                         type="checkbox"
@@ -484,13 +571,41 @@ export default function DetectPage() {
                       {segment}
                     </label>
                   ))}
-                  {segmentFilter.size > 0 && (
+                  <div className="my-1 h-px bg-gray-100" />
+                  <div className="px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-gray-400">Date range</div>
+                  <div className="flex flex-col gap-2 px-3 pb-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-xs text-gray-500">From</span>
+                      <input
+                        type="date"
+                        value={dateFrom}
+                        onChange={(event) => setDateFrom(event.target.value)}
+                        max={dateTo || undefined}
+                        className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand/20"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-xs text-gray-500">To</span>
+                      <input
+                        type="date"
+                        value={dateTo}
+                        onChange={(event) => setDateTo(event.target.value)}
+                        min={dateFrom || undefined}
+                        className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand/20"
+                      />
+                    </label>
+                  </div>
+                  {activeFilterCount > 0 && (
                     <>
                       <div className="my-1 h-px bg-gray-100" />
                       <button
                         type="button"
-                        onClick={() => setSegmentFilter(new Set())}
-                        className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-500 hover:bg-gray-50"
+                        onClick={() => {
+                          setSegmentFilter(new Set())
+                          setDateFrom('')
+                          setDateTo('')
+                        }}
+                        className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-500 hover:bg-brand/10"
                       >
                         Clear filters
                       </button>
@@ -505,7 +620,7 @@ export default function DetectPage() {
             <button
               type="button"
               onClick={() => setOpenMenu(openMenu === 'view' ? null : 'view')}
-              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-brand/10"
             >
               <SettingsIcon />
               View settings
@@ -516,7 +631,7 @@ export default function DetectPage() {
                 {columnOptions.map((column) => (
                   <label
                     key={column.key}
-                    className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                    className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm text-gray-700 hover:bg-brand/10"
                   >
                     <input
                       type="checkbox"
@@ -535,7 +650,7 @@ export default function DetectPage() {
             <button
               type="button"
               onClick={() => setOpenMenu(openMenu === 'export' ? null : 'export')}
-              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-brand/10"
             >
               <ExportIcon />
               Export
@@ -545,21 +660,21 @@ export default function DetectPage() {
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+                  className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-700 hover:bg-brand/10"
                 >
                   Export as CSV
                 </button>
                 <button
                   type="button"
                   onClick={handleExportXls}
-                  className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+                  className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-700 hover:bg-brand/10"
                 >
                   Export as Excel (.xls)
                 </button>
                 <button
                   type="button"
                   onClick={handleExportPdf}
-                  className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+                  className="flex w-full cursor-pointer items-center rounded-md px-3 py-1.5 text-left text-sm text-gray-700 hover:bg-brand/10"
                 >
                   Export as PDF
                 </button>
@@ -580,12 +695,14 @@ export default function DetectPage() {
               {visibleColumns.ltv && <th className="px-4 py-2.5 font-medium">LTV</th>}
               {visibleColumns.trend && <th className="px-4 py-2.5 font-medium">Trend</th>}
               {visibleColumns.activity && <th className="px-4 py-2.5 font-medium">Activity</th>}
+              {visibleColumns.status && <th className="px-4 py-2.5 font-medium">Status</th>}
               {visibleColumns.contact && <th className="px-4 py-2.5 font-medium">Contact</th>}
             </tr>
           </thead>
           <tbody>
             {visibleGroups.map((group) => {
               const rows = getRowsForGroup(group.risk)
+              if (rows.length === 0) return null
               return (
                 <>
                   <tr key={`${group.risk}-header`} className="border-t border-gray-100">
@@ -598,20 +715,42 @@ export default function DetectPage() {
                   </tr>
                   {rows.map((row) => {
                     const health = healthStyles[row.risk]
+                    const CompanyLogo = companyLogos[row.company]
+                    const engagement = engagementStyles[row.engagementStatus]
+                    const portraitId = portraitIds[row.id]
                     return (
-                      <tr key={row.id} className="border-t border-gray-100">
+                      <tr
+                        key={row.id}
+                        onClick={() => openClientPanel(row)}
+                        className="cursor-pointer border-t border-gray-100 transition-colors hover:bg-brand/10"
+                      >
                         <td className="px-10 py-3">
                           <div className="flex items-center gap-2.5">
-                            <img
-                              src={`https://images.pexels.com/photos/${portraitIds[row.id]}/pexels-photo-${portraitIds[row.id]}.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&dpr=2`}
-                              alt={row.name}
-                              className="h-7 w-7 shrink-0 rounded-full bg-gray-100 object-cover"
-                            />
+                            {portraitId ? (
+                              <img
+                                src={`https://images.pexels.com/photos/${portraitId}/pexels-photo-${portraitId}.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&dpr=2`}
+                                alt={row.name}
+                                className="h-7 w-7 shrink-0 rounded-full bg-gray-100 object-cover"
+                              />
+                            ) : (
+                              <span
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium text-white ${row.avatarColor}`}
+                              >
+                                {row.initials}
+                              </span>
+                            )}
                             <span className="font-medium text-gray-900">{row.name}</span>
                           </div>
                         </td>
                         {visibleColumns.segment && <td className="px-4 py-3 text-gray-500">{row.segment}</td>}
-                        {visibleColumns.company && <td className="px-4 py-3 text-gray-900">{row.company}</td>}
+                        {visibleColumns.company && (
+                          <td className="px-4 py-3 text-gray-900">
+                            <div className="flex items-center gap-2">
+                              {CompanyLogo && <CompanyLogo />}
+                              {row.company}
+                            </div>
+                          </td>
+                        )}
                         <td className="px-4 py-3">
                           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${health.badge}`}>
                             <span className={`h-1.5 w-1.5 rounded-full ${health.dot}`} />
@@ -647,13 +786,23 @@ export default function DetectPage() {
                             {row.trendDirection === 'flat' && <span className="text-gray-300">–</span>}
                           </td>
                         )}
+                        {visibleColumns.status && (
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${engagement.className}`}
+                            >
+                              {engagement.label}
+                            </span>
+                          </td>
+                        )}
                         {visibleColumns.contact && (
                           <td className="px-4 py-3">
                             <button
                               type="button"
-                              className="flex cursor-pointer items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                              onClick={(event) => event.stopPropagation()}
+                              className="flex cursor-pointer items-center gap-1.5 rounded-sm bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand/90"
                             >
-                              {row.contactMethod === 'chat' ? <ChatContactIcon /> : <MailContactIcon />}
+                              <ContactIcon />
                               Contact
                             </button>
                           </td>
@@ -664,8 +813,137 @@ export default function DetectPage() {
                 </>
               )
             })}
+            {visibleGroups.every((group) => getRowsForGroup(group.risk).length === 0) && (
+              <tr>
+                <td colSpan={visibleColumnCount} className="px-4 py-10 text-center text-sm text-gray-400">
+                  No conversations match your filters.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
+      </div>
+
+      <div
+        className={`fixed inset-0 z-40 transition-opacity duration-300 ${
+          isPanelOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      >
+        <div className="absolute inset-0 bg-gray-900/30" onClick={closeClientPanel} />
+
+        <div
+          className={`absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
+            isPanelOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          {selectedClient && (
+            <>
+              <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+                <span className="text-sm font-medium text-gray-400">Client details</span>
+                <button
+                  type="button"
+                  onClick={closeClientPanel}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-brand/10 hover:text-gray-700"
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-6 py-6">
+                <div className="flex items-center gap-4">
+                  {portraitIds[selectedClient.id] ? (
+                    <img
+                      src={`https://images.pexels.com/photos/${portraitIds[selectedClient.id]}/pexels-photo-${portraitIds[selectedClient.id]}.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=2`}
+                      alt={selectedClient.name}
+                      className="h-16 w-16 shrink-0 rounded-full bg-gray-100 object-cover"
+                    />
+                  ) : (
+                    <span
+                      className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-lg font-medium text-white ${selectedClient.avatarColor}`}
+                    >
+                      {selectedClient.initials}
+                    </span>
+                  )}
+                  <div>
+                    <div className="text-xl font-bold text-gray-900">{selectedClient.name}</div>
+                    <div className="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
+                      {companyLogos[selectedClient.company] &&
+                        (() => {
+                          const CompanyLogo = companyLogos[selectedClient.company]
+                          return <CompanyLogo />
+                        })()}
+                      {selectedClient.company}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${healthStyles[selectedClient.risk].badge}`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${healthStyles[selectedClient.risk].dot}`} />
+                    {healthLabel[selectedClient.risk]} · {selectedClient.healthScore}
+                  </span>
+                  <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                    {selectedClient.segment}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${engagementStyles[selectedClient.engagementStatus].className}`}
+                  >
+                    {engagementStyles[selectedClient.engagementStatus].label}
+                  </span>
+                </div>
+
+                <div className="my-6 h-px bg-gray-100" />
+
+                <div className="grid grid-cols-2 gap-3">
+                  <DetailStat label="Lifetime value" value={selectedClient.ltv} />
+                  <DetailStat
+                    label="Trend"
+                    value={selectedClient.trend}
+                    valueClassName={
+                      selectedClient.trendDirection === 'down'
+                        ? 'text-red-600'
+                        : selectedClient.trendDirection === 'up'
+                          ? 'text-green-600'
+                          : 'text-gray-900'
+                    }
+                  />
+                  <DetailStat label="Health score" value={String(selectedClient.healthScore)} />
+                  <DetailStat label="Last activity" value={formatDate(selectedClient.lastActivityDate)} />
+                </div>
+
+                <div className="my-6 h-px bg-gray-100" />
+
+                <div className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-400">Details</div>
+                <div className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200">
+                  <DetailRow Icon={TagIcon} label="Segment" value={selectedClient.segment} />
+                  <DetailRow Icon={BuildingIcon} label="Company" value={selectedClient.company} />
+                  <DetailRow
+                    Icon={ContactIcon}
+                    label="Preferred contact"
+                    value={selectedClient.contactMethod === 'chat' ? 'Chat (WhatsApp)' : 'Email'}
+                  />
+                  <DetailRow
+                    Icon={ChecklistIcon}
+                    label="Engagement status"
+                    value={engagementStyles[selectedClient.engagementStatus].label}
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-gray-100 px-6 py-5">
+                <button
+                  type="button"
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand/90"
+                >
+                  <ContactIcon />
+                  Contact {selectedClient.name.split(' ')[0]}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   )
