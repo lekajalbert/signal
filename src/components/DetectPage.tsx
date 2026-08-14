@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { conversations } from '../data/conversations'
+import { conversations, type RiskLevel } from '../data/conversations'
 import {
   SearchIcon,
   SortIcon,
@@ -15,6 +15,11 @@ import {
   HighRiskIcon,
   WatchIcon,
   StableIcon,
+  HighRiskDot,
+  WatchDot,
+  StableDot,
+  ChatContactIcon,
+  MailContactIcon,
 } from '../icons'
 
 const filterOptions = ['All', 'High risk', 'Watch', 'Stable'] as const
@@ -24,6 +29,39 @@ const filterIcons: Partial<Record<FilterOption, typeof HighRiskIcon>> = {
   'High risk': HighRiskIcon,
   Watch: WatchIcon,
   Stable: StableIcon,
+}
+
+const filterToRisk: Partial<Record<FilterOption, RiskLevel>> = {
+  'High risk': 'high',
+  Watch: 'watch',
+  Stable: 'stable',
+}
+
+const riskGroups: { risk: RiskLevel; label: string; Icon: typeof HighRiskDot }[] = [
+  { risk: 'high', label: 'High risk', Icon: HighRiskDot },
+  { risk: 'watch', label: 'Watch', Icon: WatchDot },
+  { risk: 'stable', label: 'Stable', Icon: StableDot },
+]
+
+const healthStyles: Record<RiskLevel, { badge: string; dot: string }> = {
+  high: { badge: 'bg-red-50 text-red-600', dot: 'bg-red-500' },
+  watch: { badge: 'bg-amber-50 text-amber-600', dot: 'bg-amber-500' },
+  stable: { badge: 'bg-green-50 text-green-600', dot: 'bg-green-500' },
+}
+
+const healthLabel: Record<RiskLevel, string> = {
+  high: 'High risk',
+  watch: 'Watch',
+  stable: 'Stable',
+}
+
+const portraitIds: Record<string, number> = {
+  'tobias-reiter': 220453,
+  'lena-vogt': 774909,
+  'david-kern': 1043471,
+  'marco-brunner': 2379004,
+  'anna-weiss': 733872,
+  'sophie-dubois': 1239291,
 }
 
 type Sentiment = 'positive' | 'negative' | 'neutral'
@@ -95,6 +133,9 @@ export default function DetectPage() {
   const highRiskCount = conversations.filter((c) => c.risk === 'high').length
   const watchingCount = 3
   const ltvAtRisk = '€4,270'
+
+  const visibleGroups =
+    activeFilter === 'All' ? riskGroups : riskGroups.filter((group) => group.risk === filterToRisk[activeFilter])
 
   return (
     <div className="flex-1 px-8 py-8">
@@ -203,6 +244,99 @@ export default function DetectPage() {
           <ActionButton Icon={SettingsIcon} label="View settings" />
           <ActionButton Icon={ExportIcon} label="Export" />
         </div>
+      </div>
+
+      <div className="mt-4 overflow-hidden rounded-xl border border-gray-200">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="bg-gray-50 text-xs font-medium uppercase tracking-wide text-gray-400">
+              <th className="px-4 py-2.5 font-medium">Name</th>
+              <th className="px-4 py-2.5 font-medium">Segment</th>
+              <th className="px-4 py-2.5 font-medium">Company</th>
+              <th className="px-4 py-2.5 font-medium">Health</th>
+              <th className="px-4 py-2.5 font-medium">LTV</th>
+              <th className="px-4 py-2.5 font-medium">Trend</th>
+              <th className="px-4 py-2.5 font-medium">Activity</th>
+              <th className="px-4 py-2.5 font-medium">Contact</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibleGroups.map((group) => {
+              const rows = conversations.filter((c) => c.risk === group.risk)
+              return (
+                <>
+                  <tr key={`${group.risk}-header`} className="border-t border-gray-100">
+                    <td colSpan={8} className="px-4 py-2.5">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                        <group.Icon />
+                        {group.label} ({rows.length})
+                      </div>
+                    </td>
+                  </tr>
+                  {rows.map((row) => {
+                    const health = healthStyles[row.risk]
+                    return (
+                      <tr key={row.id} className="border-t border-gray-100">
+                        <td className="px-10 py-3">
+                          <div className="flex items-center gap-2.5">
+                            <img
+                              src={`https://images.pexels.com/photos/${portraitIds[row.id]}/pexels-photo-${portraitIds[row.id]}.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&dpr=2`}
+                              alt={row.name}
+                              className="h-7 w-7 shrink-0 rounded-full bg-gray-100 object-cover"
+                            />
+                            <span className="font-medium text-gray-900">{row.name}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-gray-500">{row.segment}</td>
+                        <td className="px-4 py-3 text-gray-900">{row.company}</td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${health.badge}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${health.dot}`} />
+                            {healthLabel[row.risk]} · {row.healthScore}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-gray-900">{row.ltv}</td>
+                        <td
+                          className={`px-4 py-3 ${
+                            row.trendDirection === 'down'
+                              ? 'text-red-600'
+                              : row.trendDirection === 'up'
+                                ? 'text-green-600'
+                                : 'text-gray-400'
+                          }`}
+                        >
+                          {row.trend}
+                        </td>
+                        <td className="px-4 py-3">
+                          {row.trendDirection === 'down' && (
+                            <span className="text-red-500">
+                              <ArrowDownIcon />
+                            </span>
+                          )}
+                          {row.trendDirection === 'up' && (
+                            <span className="text-green-500">
+                              <ArrowUpIcon />
+                            </span>
+                          )}
+                          {row.trendDirection === 'flat' && <span className="text-gray-300">–</span>}
+                        </td>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            className="flex cursor-pointer items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                          >
+                            {row.contactMethod === 'chat' ? <ChatContactIcon /> : <MailContactIcon />}
+                            Contact
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   )

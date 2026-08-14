@@ -107,9 +107,8 @@ export function HighRiskDot() {
 export function WatchDot() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <path d="M8 2L15 14H1L8 2Z" fill="#F59E0B" />
-      <rect x="7.3" y="6.5" width="1.4" height="4" rx="0.7" fill="white" />
-      <circle cx="8" cy="11.8" r="0.8" fill="white" />
+      <circle cx="8" cy="8" r="8" fill="#F59E0B" />
+      <path d="M8 4.5L11.5 10.5H4.5L8 4.5Z" fill="white" />
     </svg>
   )
 }
