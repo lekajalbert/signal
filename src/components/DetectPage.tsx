@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { conversations } from '../data/conversations'
 import {
   SearchIcon,
@@ -12,10 +12,19 @@ import {
   AlertTriangleIcon,
   EyeIcon,
   WalletIcon,
+  HighRiskIcon,
+  WatchIcon,
+  StableIcon,
 } from '../icons'
 
 const filterOptions = ['All', 'High risk', 'Watch', 'Stable'] as const
 type FilterOption = (typeof filterOptions)[number]
+
+const filterIcons: Partial<Record<FilterOption, typeof HighRiskIcon>> = {
+  'High risk': HighRiskIcon,
+  Watch: WatchIcon,
+  Stable: StableIcon,
+}
 
 type Sentiment = 'positive' | 'negative' | 'neutral'
 
@@ -71,6 +80,16 @@ function ActionButton({ Icon, label }: { Icon: typeof SortIcon; label: string })
 
 export default function DetectPage() {
   const [activeFilter, setActiveFilter] = useState<FilterOption>('All')
+
+  const filterRefs = useRef<Partial<Record<FilterOption, HTMLButtonElement>>>({})
+  const [filterIndicator, setFilterIndicator] = useState({ left: 0, width: 0 })
+
+  useLayoutEffect(() => {
+    const node = filterRefs.current[activeFilter]
+    if (node) {
+      setFilterIndicator({ left: node.offsetLeft, width: node.offsetWidth })
+    }
+  }, [activeFilter])
 
   const flaggedToday = conversations.length
   const highRiskCount = conversations.filter((c) => c.risk === 'high').length
@@ -136,18 +155,27 @@ export default function DetectPage() {
       </div>
 
       <div className="mt-10 flex items-center justify-between">
-        <div className="inline-flex gap-1">
+        <div className="relative inline-flex gap-1 rounded-lg border border-[#EBE6E7] bg-white p-1">
+          <span
+            className="pointer-events-none absolute inset-y-1 rounded bg-brand shadow-[0_2px_4px_0_rgba(0,0,0,0.15)] transition-all duration-300 ease-out"
+            style={{ left: filterIndicator.left, width: filterIndicator.width }}
+          />
           {filterOptions.map((option) => {
             const isActive = option === activeFilter
+            const Icon = filterIcons[option]
             return (
               <button
                 key={option}
+                ref={(node) => {
+                  filterRefs.current[option] = node ?? undefined
+                }}
                 type="button"
                 onClick={() => setActiveFilter(option)}
-                className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                  isActive ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                className={`relative z-10 flex cursor-pointer items-center gap-1.5 rounded px-4 py-1.5 text-sm font-medium transition-colors ${
+                  isActive ? 'text-white' : 'text-gray-800 hover:text-gray-900'
                 }`}
               >
+                {Icon && <Icon />}
                 {option}
               </button>
             )
