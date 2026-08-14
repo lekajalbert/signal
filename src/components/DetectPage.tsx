@@ -1,16 +1,71 @@
 import { useState } from 'react'
 import { conversations } from '../data/conversations'
-import { SearchIcon } from '../icons'
+import {
+  SearchIcon,
+  SortIcon,
+  FilterIcon,
+  SettingsIcon,
+  ExportIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  FlagIcon,
+  AlertTriangleIcon,
+  EyeIcon,
+  WalletIcon,
+} from '../icons'
 
 const filterOptions = ['All', 'High risk', 'Watch', 'Stable'] as const
 type FilterOption = (typeof filterOptions)[number]
 
-function StatCard({ label, value, valueClassName = 'text-gray-900' }: { label: string; value: string; valueClassName?: string }) {
+type Sentiment = 'positive' | 'negative' | 'neutral'
+
+const sentimentClasses: Record<Sentiment, string> = {
+  positive: 'bg-green-50 text-green-600',
+  negative: 'bg-red-50 text-red-600',
+  neutral: 'bg-amber-50 text-amber-600',
+}
+
+interface StatCardProps {
+  label: string
+  value: string
+  comparison: string
+  changeValue: string
+  changeDirection: 'up' | 'down'
+  sentiment: Sentiment
+  Icon: typeof FlagIcon
+}
+
+function StatCard({ label, value, comparison, changeValue, changeDirection, sentiment, Icon }: StatCardProps) {
+  const ChangeArrow = changeDirection === 'up' ? ArrowUpIcon : ArrowDownIcon
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
-      <div className="text-sm text-gray-500">{label}</div>
-      <div className={`mt-1 text-3xl font-bold ${valueClassName}`}>{value}</div>
+    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="flex items-center justify-between">
+        <div className="text-base font-medium text-gray-900">{label}</div>
+        <span className="text-brand">
+          <Icon />
+        </span>
+      </div>
+      <div className="mt-4 flex items-center gap-2">
+        <span className="text-3xl font-bold text-gray-900">{value}</span>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${sentimentClasses[sentiment]}`}>
+          <ChangeArrow />
+          {changeValue}
+        </span>
+      </div>
+      <div className="mt-2 text-sm text-gray-400">vs. {comparison} last period</div>
     </div>
+  )
+}
+
+function ActionButton({ Icon, label }: { Icon: typeof SortIcon; label: string }) {
+  return (
+    <button
+      type="button"
+      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+    >
+      <Icon />
+      {label}
+    </button>
   )
 }
 
@@ -42,28 +97,84 @@ export default function DetectPage() {
       </div>
 
       <div className="mt-6 grid grid-cols-4 gap-4">
-        <StatCard label="Flagged today" value={String(flaggedToday)} />
-        <StatCard label="High risk" value={String(highRiskCount)} valueClassName="text-red-600" />
-        <StatCard label="Watching" value={String(watchingCount)} valueClassName="text-amber-500" />
-        <StatCard label="LTV at risk" value={ltvAtRisk} />
+        <StatCard
+          label="Flagged today"
+          value={String(flaggedToday)}
+          comparison="4"
+          changeValue="+50%"
+          changeDirection="up"
+          sentiment="negative"
+          Icon={FlagIcon}
+        />
+        <StatCard
+          label="High risk"
+          value={String(highRiskCount)}
+          comparison="3"
+          changeValue="-33%"
+          changeDirection="down"
+          sentiment="positive"
+          Icon={AlertTriangleIcon}
+        />
+        <StatCard
+          label="Watching"
+          value={String(watchingCount)}
+          comparison="2"
+          changeValue="+50%"
+          changeDirection="up"
+          sentiment="neutral"
+          Icon={EyeIcon}
+        />
+        <StatCard
+          label="LTV at risk"
+          value={ltvAtRisk}
+          comparison="€3,100"
+          changeValue="+38%"
+          changeDirection="up"
+          sentiment="negative"
+          Icon={WalletIcon}
+        />
       </div>
 
-      <div className="mt-6 inline-flex gap-1">
-        {filterOptions.map((option) => {
-          const isActive = option === activeFilter
-          return (
+      <div className="mt-10 flex items-center justify-between">
+        <div className="inline-flex gap-1">
+          {filterOptions.map((option) => {
+            const isActive = option === activeFilter
+            return (
+              <button
+                key={option}
+                type="button"
+                onClick={() => setActiveFilter(option)}
+                className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                  isActive ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {option}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center overflow-hidden rounded-lg border border-gray-200 bg-white">
             <button
-              key={option}
               type="button"
-              onClick={() => setActiveFilter(option)}
-              className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                isActive ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
+              className="flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
             >
-              {option}
+              <SortIcon />
+              Sort
             </button>
-          )
-        })}
+            <div className="h-5 w-px bg-gray-200" />
+            <button
+              type="button"
+              className="flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              <FilterIcon />
+              Filter
+            </button>
+          </div>
+          <ActionButton Icon={SettingsIcon} label="View settings" />
+          <ActionButton Icon={ExportIcon} label="Export" />
+        </div>
       </div>
     </div>
   )
