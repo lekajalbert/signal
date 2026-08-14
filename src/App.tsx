@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { DetectIcon, SignalIcon, KeepIcon } from './icons'
 import DetectPage from './components/DetectPage'
+import SignalPage from './components/SignalPage'
 
 const steps = [
   {
@@ -105,6 +106,8 @@ function App() {
 
       {activeStep === 'detect' ? (
         <DetectPage />
+      ) : activeStep === 'signal' ? (
+        <SignalPage />
       ) : (
         <main className="flex flex-1 flex-col items-center justify-center px-6">
           <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm">

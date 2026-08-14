@@ -86,6 +86,15 @@ export function CloseIcon() {
   )
 }
 
+export function SendIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14.5 1.5L7.5 8.5" />
+      <path d="M14.5 1.5L10 14.5L7.5 8.5L1.5 6L14.5 1.5Z" />
+    </svg>
+  )
+}
+
 export function TagIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">

@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { conversations, type Conversation, type RiskLevel, type EngagementStatus } from '../data/conversations'
+import { conversations, type Conversation, type RiskLevel } from '../data/conversations'
+import { healthStyles, healthLabel, engagementStyles, companyLogos, portraitIds, portraitUrl } from '../lib/conversationDisplay'
+import { parseLtv, parseTrend, formatDate } from '../lib/format'
 import {
   SearchIcon,
   SortIcon,
@@ -25,9 +27,6 @@ import {
   TagIcon,
   BuildingIcon,
   ChecklistIcon,
-  WaterdropLogo,
-  MarcOPoloLogo,
-  NewBalanceLogo,
 } from '../icons'
 
 const filterOptions = ['All', 'High risk', 'Watch', 'Stable'] as const
@@ -51,40 +50,6 @@ const riskGroups: { risk: RiskLevel; label: string; Icon: typeof HighRiskDot }[]
   { risk: 'stable', label: 'Stable', Icon: StableDot },
 ]
 
-const healthStyles: Record<RiskLevel, { badge: string; dot: string }> = {
-  high: { badge: 'bg-red-50 text-red-600', dot: 'bg-red-500' },
-  watch: { badge: 'bg-amber-50 text-amber-600', dot: 'bg-amber-500' },
-  stable: { badge: 'bg-green-50 text-green-600', dot: 'bg-green-500' },
-}
-
-const healthLabel: Record<RiskLevel, string> = {
-  high: 'High risk',
-  watch: 'Watch',
-  stable: 'Stable',
-}
-
-const engagementStyles: Record<EngagementStatus, { label: string; className: string }> = {
-  not_contacted: { label: 'Not contacted', className: 'bg-gray-100 text-gray-500' },
-  contacted: { label: 'Contacted', className: 'bg-blue-50 text-blue-600' },
-  communicated: { label: 'Communicated', className: 'bg-violet-50 text-violet-600' },
-  finalized: { label: 'Finalized', className: 'bg-green-50 text-green-600' },
-}
-
-const companyLogos: Record<string, typeof WaterdropLogo> = {
-  Waterdrop: WaterdropLogo,
-  "Marc O'Polo": MarcOPoloLogo,
-  'New Balance': NewBalanceLogo,
-}
-
-const portraitIds: Record<string, number> = {
-  'tobias-reiter': 220453,
-  'lena-vogt': 774909,
-  'david-kern': 1043471,
-  'marco-brunner': 2379004,
-  'anna-weiss': 733872,
-  'sophie-dubois': 1239291,
-}
-
 type SortField = 'name' | 'health' | 'ltv' | 'trend'
 
 const sortOptions: { field: SortField; label: string }[] = [
@@ -107,19 +72,6 @@ const columnOptions: { key: ColumnKey; label: string }[] = [
   { key: 'status', label: 'Status' },
   { key: 'contact', label: 'Contact' },
 ]
-
-function parseLtv(ltv: string): number {
-  return Number(ltv.replace(/[^0-9.-]/g, '')) || 0
-}
-
-function parseTrend(trend: string): number {
-  if (trend === 'n/a') return 0
-  return Number(trend.replace('%', '')) || 0
-}
-
-function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-}
 
 function csvEscape(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
@@ -728,7 +680,7 @@ export default function DetectPage() {
                           <div className="flex items-center gap-2.5">
                             {portraitId ? (
                               <img
-                                src={`https://images.pexels.com/photos/${portraitId}/pexels-photo-${portraitId}.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&dpr=2`}
+                                src={portraitUrl(portraitId)}
                                 alt={row.name}
                                 className="h-7 w-7 shrink-0 rounded-full bg-gray-100 object-cover"
                               />
@@ -853,7 +805,7 @@ export default function DetectPage() {
                 <div className="flex items-center gap-4">
                   {portraitIds[selectedClient.id] ? (
                     <img
-                      src={`https://images.pexels.com/photos/${portraitIds[selectedClient.id]}/pexels-photo-${portraitIds[selectedClient.id]}.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=2`}
+                      src={portraitUrl(portraitIds[selectedClient.id])}
                       alt={selectedClient.name}
                       className="h-16 w-16 shrink-0 rounded-full bg-gray-100 object-cover"
                     />
