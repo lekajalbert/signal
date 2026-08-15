@@ -4,6 +4,7 @@ import autoTable from 'jspdf-autotable'
 import { conversations, type Conversation, type RiskLevel } from '../data/conversations'
 import { healthStyles, healthLabel, engagementStyles, companyLogos, portraitIds, portraitUrl } from '../lib/conversationDisplay'
 import { parseLtv, parseTrend, formatDate } from '../lib/format'
+import FlowSteps from './FlowSteps'
 import {
   SearchIcon,
   SortIcon,
@@ -364,7 +365,8 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
     <div className="flex-1 px-8 py-8">
       <div className="flex items-start justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Detect</h1>
+          <FlowSteps current="detect" />
+          <h1 className="mt-2 text-3xl font-bold text-gray-900">Detect</h1>
           <p className="mt-1 text-gray-500">Conversations where churn risk is rising, ranked by signal strength.</p>
         </div>
       </div>

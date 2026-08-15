@@ -15,6 +15,7 @@ import {
   BuildingIcon,
   ContactIcon,
 } from '../icons'
+import FlowSteps from './FlowSteps'
 
 const TODAY = '2026-08-14'
 
@@ -258,7 +259,8 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
   return (
     <div className="flex-1 px-8 py-8">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Keep</h1>
+        <FlowSteps current="keep" />
+        <h1 className="mt-2 text-3xl font-bold text-gray-900">Keep</h1>
         <p className="mt-1 text-gray-500">One click launches an AI-drafted win-back message for every flagged client.</p>
       </div>
 
