@@ -50,7 +50,13 @@ function getSignalReasons(row: Conversation): string[] {
   return reasons
 }
 
-export default function SignalPage({ initialSelectedId }: { initialSelectedId?: string }) {
+export default function SignalPage({
+  initialSelectedId,
+  onDraftWinBack,
+}: {
+  initialSelectedId?: string
+  onDraftWinBack: (clientId: string) => void
+}) {
   const [activeFilter, setActiveFilter] = useState<FilterOption>('All')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedId, setSelectedId] = useState(initialSelectedId ?? signalConversations[0].id)
@@ -269,6 +275,7 @@ export default function SignalPage({ initialSelectedId }: { initialSelectedId?: 
 
         <button
           type="button"
+          onClick={() => onDraftWinBack(selected.id)}
           className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand/90"
         >
           <KeepIcon />
