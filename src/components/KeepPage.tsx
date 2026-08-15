@@ -1,0 +1,386 @@
+import { useState } from 'react'
+import { conversations, type Conversation } from '../data/conversations'
+import { healthStyles, healthLabel, companyLogos, portraitIds, portraitUrl } from '../lib/conversationDisplay'
+import { parseLtv, parseTrend, daysBetween, formatDate } from '../lib/format'
+import {
+  KeepIcon,
+  SparkleIcon,
+  SendIcon,
+  CloseIcon,
+  AlertTriangleIcon,
+  ChecklistIcon,
+  WalletIcon,
+  ArrowUpIcon,
+  StableDot,
+} from '../icons'
+
+const TODAY = '2026-08-14'
+
+const queue = [...conversations].filter((row) => row.risk !== 'stable').sort((a, b) => b.healthScore - a.healthScore)
+const recovered = conversations.filter((row) => row.risk === 'stable')
+
+type PipelineStatus = 'queued' | 'sent' | 'responded'
+
+const offerVariants = [
+  (row: Conversation) => `15% off their next order at ${row.company}`,
+  (row: Conversation) => `early access to the next ${row.company} drop, plus free shipping`,
+  (row: Conversation) => `a personal thank-you credit toward your next ${row.company} order and priority support`,
+]
+
+function generateDraft(row: Conversation, variant: number): string {
+  const firstName = row.name.split(' ')[0]
+  const offer = offerVariants[variant % offerVariants.length](row)
+  return `Hi ${firstName}, we've noticed things have been a bit quiet since your last order with ${row.company}. We'd love to make it right — here's ${offer}, on us. Just reply and we'll take care of the rest.`
+}
+
+function getRiskReasons(row: Conversation): string[] {
+  const reasons: string[] = []
+  const trendValue = parseTrend(row.trend)
+  const daysSinceActivity = daysBetween(row.lastActivityDate, TODAY)
+
+  if (row.risk === 'high') reasons.push(`Health score critical at ${row.healthScore}/100`)
+  else reasons.push(`Health score slipping, now ${row.healthScore}/100`)
+
+  if (row.trendDirection === 'down') reasons.push(`Order value down ${Math.abs(trendValue)}% over the last 30 days`)
+  if (daysSinceActivity >= 5) reasons.push(`No response in ${daysSinceActivity} days`)
+  if (row.engagementStatus === 'not_contacted') reasons.push('No outreach attempted yet')
+
+  return reasons
+}
+
+function formatCurrency(value: number): string {
+  return `€${value.toLocaleString('en-US')}`
+}
+
+interface StatCardProps {
+  label: string
+  value: string
+  comparison: string
+  changeValue: string
+  Icon: typeof WalletIcon
+}
+
+function StatCard({ label, value, comparison, changeValue, Icon }: StatCardProps) {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="flex items-center justify-between">
+        <div className="text-base font-medium text-gray-900">{label}</div>
+        <span className="text-brand">
+          <Icon />
+        </span>
+      </div>
+      <div className="mt-4 flex items-center gap-2">
+        <span className="text-3xl font-bold text-gray-900">{value}</span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600">
+          <ArrowUpIcon />
+          {changeValue}
+        </span>
+      </div>
+      <div className="mt-2 text-sm text-gray-400">vs. {comparison} last period</div>
+    </div>
+  )
+}
+
+function ClientIdentity({ row, size = 10 }: { row: Conversation; size?: 8 | 9 | 10 }) {
+  const portraitId = portraitIds[row.id]
+  const CompanyLogo = companyLogos[row.company]
+  const sizeClass = { 8: 'h-8 w-8', 9: 'h-9 w-9', 10: 'h-10 w-10' }[size]
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      {portraitId ? (
+        <img src={portraitUrl(portraitId)} alt={row.name} className={`${sizeClass} shrink-0 rounded-full bg-gray-100 object-cover`} />
+      ) : (
+        <span className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-full text-xs font-medium text-white ${row.avatarColor}`}>
+          {row.initials}
+        </span>
+      )}
+      <div className="min-w-0">
+        <div className="truncate text-sm font-semibold text-gray-900">{row.name}</div>
+        <div className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">
+          {CompanyLogo && <CompanyLogo />}
+          <span className="truncate">{row.company}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function KeepPage({ initialSelectedId }: { initialSelectedId?: string }) {
+  const initialRow = initialSelectedId ? queue.find((row) => row.id === initialSelectedId) : undefined
+
+  const [sentDrafts, setSentDrafts] = useState<Record<string, string>>({})
+  const [selectedId, setSelectedId] = useState<string | null>(initialRow ? initialRow.id : null)
+  const [draftVariant, setDraftVariant] = useState(0)
+  const [draft, setDraft] = useState(initialRow ? generateDraft(initialRow, 0) : '')
+  const [isPanelOpen, setIsPanelOpen] = useState(Boolean(initialRow))
+
+  function pipelineStatus(row: Conversation): PipelineStatus {
+    if (sentDrafts[row.id]) return 'sent'
+    if (row.engagementStatus === 'communicated') return 'responded'
+    if (row.engagementStatus === 'contacted') return 'sent'
+    return 'queued'
+  }
+
+  const selected = queue.find((row) => row.id === selectedId) ?? null
+  const alreadySent = selected ? Boolean(sentDrafts[selected.id]) : false
+
+  function openCompose(row: Conversation) {
+    setSelectedId(row.id)
+    setDraftVariant(0)
+    setDraft(sentDrafts[row.id] ?? generateDraft(row, 0))
+    setIsPanelOpen(true)
+  }
+
+  function closeCompose() {
+    setIsPanelOpen(false)
+  }
+
+  function regenerateDraft() {
+    if (!selected) return
+    const next = draftVariant + 1
+    setDraftVariant(next)
+    setDraft(generateDraft(selected, next))
+  }
+
+  function sendDraft() {
+    if (!selected || !draft.trim()) return
+    setSentDrafts((prev) => ({ ...prev, [selected.id]: draft }))
+  }
+
+  const needsOutreach = queue.filter((row) => pipelineStatus(row) === 'queued')
+  const awaitingResponse = queue.filter((row) => pipelineStatus(row) === 'sent')
+  const responded = queue.filter((row) => pipelineStatus(row) === 'responded')
+
+  const responseRate =
+    awaitingResponse.length + responded.length > 0
+      ? Math.round((responded.length / (awaitingResponse.length + responded.length)) * 100)
+      : 0
+  const ltvRecovered = recovered.reduce((sum, row) => sum + parseLtv(row.ltv), 0)
+
+  return (
+    <div className="flex-1 px-8 py-8">
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900">Keep</h1>
+        <p className="mt-1 text-gray-500">One click launches an AI-drafted win-back message for every flagged client.</p>
+      </div>
+
+      <div className="mt-6 grid grid-cols-4 gap-4">
+        <StatCard label="Needs outreach" value={String(needsOutreach.length)} comparison="6" changeValue="-50%" Icon={AlertTriangleIcon} />
+        <StatCard label="Awaiting response" value={String(awaitingResponse.length)} comparison="1" changeValue="+300%" Icon={SendIcon} />
+        <StatCard label="Response rate" value={`${responseRate}%`} comparison="18%" changeValue="+7%" Icon={ChecklistIcon} />
+        <StatCard label="LTV recovered" value={formatCurrency(ltvRecovered)} comparison="€780" changeValue="+33%" Icon={WalletIcon} />
+      </div>
+
+      <div className="mt-10">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Needs outreach ({needsOutreach.length})</h2>
+        <div className="mt-3 space-y-3">
+          {needsOutreach.map((row) => (
+            <div key={row.id} className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+              <div className="w-48 shrink-0">
+                <ClientIdentity row={row} />
+              </div>
+              <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${healthStyles[row.risk].badge}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${healthStyles[row.risk].dot}`} />
+                {healthLabel[row.risk]}
+              </span>
+              <span className="shrink-0 text-sm font-medium text-gray-900">{row.ltv}</span>
+              <div className="min-w-0 flex-1 rounded-lg border border-dashed border-gray-200 bg-gray-50/60 px-3 py-2">
+                <div className="flex items-center gap-1 text-[11px] font-medium text-brand">
+                  <SparkleIcon />
+                  AI draft
+                </div>
+                <div className="mt-1 line-clamp-1 text-xs text-gray-600">{generateDraft(row, 0)}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => openCompose(row)}
+                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand/90"
+              >
+                <KeepIcon />
+                Send win-back message
+              </button>
+            </div>
+          ))}
+          {needsOutreach.length === 0 && (
+            <div className="rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-400">
+              Nobody left to reach out to. Nice work.
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-10 grid grid-cols-2 gap-6">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Awaiting response ({awaitingResponse.length})</h2>
+          <div className="mt-3 space-y-2">
+            {awaitingResponse.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                onClick={() => openCompose(row)}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 text-left shadow-sm hover:bg-gray-50"
+              >
+                <ClientIdentity row={row} size={9} />
+                <span className="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600">
+                  Sent · awaiting reply
+                </span>
+              </button>
+            ))}
+            {awaitingResponse.length === 0 && (
+              <div className="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-400">No messages in flight.</div>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Responded ({responded.length})</h2>
+          <div className="mt-3 space-y-2">
+            {responded.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                onClick={() => openCompose(row)}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 text-left shadow-sm hover:bg-gray-50"
+              >
+                <ClientIdentity row={row} size={9} />
+                <span className="inline-flex shrink-0 items-center rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-600">
+                  Responded
+                </span>
+              </button>
+            ))}
+            {responded.length === 0 && (
+              <div className="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-400">No replies yet.</div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-10">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Recovered ({recovered.length})</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {recovered.map((row) => (
+            <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl border border-green-100 bg-green-50/40 p-4">
+              <ClientIdentity row={row} size={9} />
+              <div className="shrink-0 text-right">
+                <div className="flex items-center justify-end gap-1.5 text-xs font-medium text-green-600">
+                  <StableDot />
+                  Recovered
+                </div>
+                <div className="mt-1 text-sm font-semibold text-gray-900">{row.ltv} LTV saved</div>
+              </div>
+            </div>
+          ))}
+          {recovered.length === 0 && (
+            <div className="col-span-2 rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-400">
+              No clients recovered yet.
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className={`fixed inset-0 z-40 transition-opacity duration-300 ${isPanelOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+        <div className="absolute inset-0 bg-gray-900/30" onClick={closeCompose} />
+
+        <div
+          className={`absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
+            isPanelOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          {selected && (
+            <>
+              <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+                <span className="text-sm font-medium text-gray-400">Win-back message</span>
+                <button
+                  type="button"
+                  onClick={closeCompose}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-brand/10 hover:text-gray-700"
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-6 py-6">
+                <ClientIdentity row={selected} />
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${healthStyles[selected.risk].badge}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${healthStyles[selected.risk].dot}`} />
+                    {healthLabel[selected.risk]} · {selected.healthScore}
+                  </span>
+                  <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                    {selected.ltv} LTV
+                  </span>
+                  <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                    Last active {formatDate(selected.lastActivityDate)}
+                  </span>
+                </div>
+
+                <div className="my-5 h-px bg-gray-100" />
+
+                <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                  <span className="text-brand">
+                    <AlertTriangleIcon />
+                  </span>
+                  Why they're at risk
+                </div>
+                <ul className="mt-3 space-y-2">
+                  {getRiskReasons(selected).map((reason) => (
+                    <li key={reason} className="flex items-start gap-2 rounded-lg border border-red-100 bg-red-50/60 px-3 py-2 text-sm text-red-700">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+                      {reason}
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="my-5 h-px bg-gray-100" />
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-gray-900">
+                    <span className="text-brand">
+                      <SparkleIcon />
+                    </span>
+                    AI-drafted message
+                  </div>
+                  <button
+                    type="button"
+                    onClick={regenerateDraft}
+                    disabled={alreadySent}
+                    className="cursor-pointer text-xs font-medium text-brand hover:underline disabled:cursor-not-allowed disabled:text-gray-300 disabled:no-underline"
+                  >
+                    Regenerate
+                  </button>
+                </div>
+                <textarea
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  readOnly={alreadySent}
+                  rows={6}
+                  className="mt-2 w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-gray-50"
+                />
+
+                {alreadySent && (
+                  <div className="mt-3 flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2.5 text-sm text-green-700">
+                    <ChecklistIcon />
+                    Sent to {selected.name.split(' ')[0]}. Engagement status updated.
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-gray-100 px-6 py-5">
+                <button
+                  type="button"
+                  onClick={sendDraft}
+                  disabled={alreadySent || !draft.trim()}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <KeepIcon />
+                  {alreadySent ? 'Message sent' : 'Send win-back message'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

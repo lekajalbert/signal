@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { DetectIcon, SignalIcon, KeepIcon } from './icons'
 import DetectPage from './components/DetectPage'
 import SignalPage from './components/SignalPage'
+import KeepPage from './components/KeepPage'
 
 const steps = [
   {
@@ -31,12 +32,17 @@ type StepId = (typeof steps)[number]['id']
 
 function App() {
   const [activeStep, setActiveStep] = useState<StepId>('detect')
-  const active = steps.find((step) => step.id === activeStep)!
   const [signalTargetId, setSignalTargetId] = useState<string | undefined>(undefined)
+  const [keepTargetId, setKeepTargetId] = useState<string | undefined>(undefined)
 
   function handleContact(clientId: string) {
     setSignalTargetId(clientId)
     setActiveStep('signal')
+  }
+
+  function handleDraftWinBack(clientId: string) {
+    setKeepTargetId(clientId)
+    setActiveStep('keep')
   }
 
   const tabRefs = useRef<Partial<Record<StepId, HTMLButtonElement>>>({})
@@ -102,14 +108,9 @@ function App() {
       {activeStep === 'detect' ? (
         <DetectPage onContact={handleContact} />
       ) : activeStep === 'signal' ? (
-        <SignalPage initialSelectedId={signalTargetId} />
+        <SignalPage initialSelectedId={signalTargetId} onDraftWinBack={handleDraftWinBack} />
       ) : (
-        <main className="flex flex-1 flex-col items-center justify-center px-6">
-          <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm">
-            <h2 className="text-lg font-semibold text-gray-900">{active.heading}</h2>
-            <p className="mt-1 text-sm text-gray-500">{active.description}</p>
-          </div>
-        </main>
+        <KeepPage initialSelectedId={keepTargetId} />
       )}
     </div>
   )
