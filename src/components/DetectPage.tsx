@@ -182,6 +182,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
 
   const filterRefs = useRef<Partial<Record<FilterOption, HTMLButtonElement>>>({})
   const [filterIndicator, setFilterIndicator] = useState({ left: 0, width: 0 })
+  const [indicatorAnimated, setIndicatorAnimated] = useState(false)
 
   useLayoutEffect(() => {
     const node = filterRefs.current[activeFilter]
@@ -189,6 +190,11 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
       setFilterIndicator({ left: node.offsetLeft, width: node.offsetWidth })
     }
   }, [activeFilter])
+
+  function handleFilterClick(option: FilterOption) {
+    setIndicatorAnimated(true)
+    setActiveFilter(option)
+  }
 
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
@@ -405,7 +411,9 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
       <div className="mt-10 flex items-center justify-between gap-4">
         <div className="relative inline-flex gap-1 rounded-lg border border-[#EBE6E7] bg-white p-1">
           <span
-            className="pointer-events-none absolute inset-y-1 rounded bg-brand shadow-[0_2px_4px_0_rgba(0,0,0,0.15)] transition-all duration-300 ease-out"
+            className={`pointer-events-none absolute inset-y-1 rounded bg-brand shadow-[0_2px_4px_0_rgba(0,0,0,0.15)] ${
+              indicatorAnimated ? 'transition-all duration-300 ease-out' : ''
+            }`}
             style={{ left: filterIndicator.left, width: filterIndicator.width }}
           />
           {filterOptions.map((option) => {
@@ -418,7 +426,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                   filterRefs.current[option] = node ?? undefined
                 }}
                 type="button"
-                onClick={() => setActiveFilter(option)}
+                onClick={() => handleFilterClick(option)}
                 className={`relative z-10 flex cursor-pointer items-center gap-1.5 rounded px-4 py-1.5 text-sm font-medium transition-colors ${
                   isActive ? 'text-white' : 'text-gray-800 hover:text-gray-900'
                 }`}
