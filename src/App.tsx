@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { DetectIcon, SignalIcon, KeepIcon } from './icons'
 import DetectPage from './components/DetectPage'
 import SignalPage from './components/SignalPage'
@@ -8,22 +9,16 @@ const steps = [
   {
     id: 'detect',
     label: 'Detect',
-    heading: 'Detect',
-    description: 'Churn-risk signal is picked up from support, order, and marketing activity.',
     Icon: DetectIcon,
   },
   {
     id: 'signal',
     label: 'Signal',
-    heading: 'Signal',
-    description: 'Flagged conversations surface in the inbox with a clear explanation of why.',
     Icon: SignalIcon,
   },
   {
     id: 'keep',
     label: 'Keep',
-    heading: 'Keep',
-    description: 'One click launches an AI-drafted win-back message.',
     Icon: KeepIcon,
   },
 ] as const
@@ -31,18 +26,19 @@ const steps = [
 type StepId = (typeof steps)[number]['id']
 
 function App() {
-  const [activeStep, setActiveStep] = useState<StepId>('detect')
-  const [signalTargetId, setSignalTargetId] = useState<string | undefined>(undefined)
-  const [keepTargetId, setKeepTargetId] = useState<string | undefined>(undefined)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const clientParam = searchParams.get('client') ?? undefined
+
+  const activeStep = steps.find((step) => location.pathname.startsWith(`/${step.id}`))?.id ?? 'detect'
 
   function handleContact(clientId: string) {
-    setSignalTargetId(clientId)
-    setActiveStep('signal')
+    navigate(`/signal?client=${clientId}`)
   }
 
   function handleDraftWinBack(clientId: string) {
-    setKeepTargetId(clientId)
-    setActiveStep('keep')
+    navigate(`/keep?client=${clientId}`)
   }
 
   const tabRefs = useRef<Partial<Record<StepId, HTMLButtonElement>>>({})
@@ -58,7 +54,7 @@ function App() {
 
   function handleStepClick(stepId: StepId) {
     setIndicatorAnimated(true)
-    setActiveStep(stepId)
+    navigate(`/${stepId}`)
   }
 
   return (
@@ -105,13 +101,16 @@ function App() {
         <div className="flex-1" />
       </header>
 
-      {activeStep === 'detect' ? (
-        <DetectPage onContact={handleContact} />
-      ) : activeStep === 'signal' ? (
-        <SignalPage initialSelectedId={signalTargetId} onDraftWinBack={handleDraftWinBack} />
-      ) : (
-        <KeepPage initialSelectedId={keepTargetId} />
-      )}
+      <Routes>
+        <Route path="/" element={<Navigate to="/detect" replace />} />
+        <Route path="/detect" element={<DetectPage onContact={handleContact} />} />
+        <Route
+          path="/signal"
+          element={<SignalPage initialSelectedId={clientParam} onDraftWinBack={handleDraftWinBack} />}
+        />
+        <Route path="/keep" element={<KeepPage initialSelectedId={clientParam} />} />
+        <Route path="*" element={<Navigate to="/detect" replace />} />
+      </Routes>
     </div>
   )
 }
