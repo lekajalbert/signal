@@ -29,11 +29,6 @@ const steps = [
 
 type StepId = (typeof steps)[number]['id']
 
-const teamAvatars = [
-  { initials: 'JM', color: 'bg-amber-400' },
-  { initials: 'AS', color: 'bg-violet-400' },
-]
-
 function App() {
   const [activeStep, setActiveStep] = useState<StepId>('detect')
   const active = steps.find((step) => step.id === activeStep)!
@@ -46,6 +41,7 @@ function App() {
 
   const tabRefs = useRef<Partial<Record<StepId, HTMLButtonElement>>>({})
   const [indicator, setIndicator] = useState({ left: 0, width: 0 })
+  const [indicatorAnimated, setIndicatorAnimated] = useState(false)
 
   useLayoutEffect(() => {
     const node = tabRefs.current[activeStep]
@@ -53,6 +49,11 @@ function App() {
       setIndicator({ left: node.offsetLeft, width: node.offsetWidth })
     }
   }, [activeStep])
+
+  function handleStepClick(stepId: StepId) {
+    setIndicatorAnimated(true)
+    setActiveStep(stepId)
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -63,7 +64,9 @@ function App() {
 
         <div className="relative inline-flex gap-2">
           <span
-            className="pointer-events-none absolute inset-y-0 rounded-lg border border-[#EBE6E7] bg-white shadow-[0_2px_4px_0_rgba(0,0,0,0.15)] transition-all duration-300 ease-out"
+            className={`pointer-events-none absolute inset-y-0 rounded-lg border border-[#EBE6E7] bg-white shadow-[0_2px_4px_0_rgba(0,0,0,0.15)] ${
+              indicatorAnimated ? 'transition-all duration-300 ease-out' : ''
+            }`}
             style={{ left: indicator.left, width: indicator.width }}
           />
           {steps.map((step) => {
@@ -75,7 +78,7 @@ function App() {
                   tabRefs.current[step.id] = node ?? undefined
                 }}
                 type="button"
-                onClick={() => setActiveStep(step.id)}
+                onClick={() => handleStepClick(step.id)}
                 className={`group relative z-10 flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
                   isActive ? 'text-gray-900' : 'text-[#999999] hover:text-black'
                 }`}
@@ -93,21 +96,7 @@ function App() {
           })}
         </div>
 
-        <div className="flex flex-1 items-center justify-end">
-          <div className="flex items-center -space-x-2">
-            {teamAvatars.map((avatar) => (
-              <span
-                key={avatar.initials}
-                className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-xs font-medium text-white ${avatar.color}`}
-              >
-                {avatar.initials}
-              </span>
-            ))}
-            <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-gray-200 text-xs font-medium text-gray-600">
-              +1
-            </span>
-          </div>
-        </div>
+        <div className="flex-1" />
       </header>
 
       {activeStep === 'detect' ? (
