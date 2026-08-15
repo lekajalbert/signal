@@ -3,7 +3,8 @@ import { conversations, type Conversation, type RiskLevel } from '../data/conver
 import { messagesByConversation } from '../data/messages'
 import { healthStyles, healthLabel, companyLogos, portraitIds, portraitUrl } from '../lib/conversationDisplay'
 import { parseTrend, daysBetween } from '../lib/format'
-import { SearchIcon, SendIcon, SignalIcon, KeepIcon, HighRiskIcon, WatchIcon } from '../icons'
+import { SearchIcon, SendIcon, SignalIcon, SparkleIcon, HighRiskIcon, WatchIcon } from '../icons'
+import FlowSteps from './FlowSteps'
 
 const TODAY = '2026-08-14'
 
@@ -85,7 +86,8 @@ export default function SignalPage({
     <div className="flex h-[calc(100vh-4rem)] bg-white">
       <div className="flex w-80 shrink-0 flex-col border-r border-gray-100">
         <div className="border-b border-gray-100 px-5 py-4">
-          <h1 className="text-lg font-bold text-gray-900">Signal</h1>
+          <FlowSteps current="signal" />
+          <h1 className="mt-1.5 text-lg font-bold text-gray-900">Signal</h1>
           <p className="mt-0.5 text-xs text-gray-500">{signalConversations.length} flagged conversations</p>
           <div className="relative mt-3">
             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
@@ -278,7 +280,7 @@ export default function SignalPage({
           onClick={() => onDraftWinBack(selected.id)}
           className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand/90"
         >
-          <KeepIcon />
+          <SparkleIcon />
           Draft win-back message
         </button>
       </div>

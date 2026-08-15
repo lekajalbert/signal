@@ -4,6 +4,9 @@ import { DetectIcon, SignalIcon, KeepIcon } from './icons'
 import DetectPage from './components/DetectPage'
 import SignalPage from './components/SignalPage'
 import KeepPage from './components/KeepPage'
+import WelcomeOverlay from './components/WelcomeOverlay'
+
+const WELCOME_DISMISSED_KEY = 'signal-welcome-dismissed'
 
 const steps = [
   {
@@ -32,6 +35,13 @@ function App() {
   const clientParam = searchParams.get('client') ?? undefined
 
   const activeStep = steps.find((step) => location.pathname.startsWith(`/${step.id}`))?.id ?? 'detect'
+
+  const [showWelcome, setShowWelcome] = useState(() => localStorage.getItem(WELCOME_DISMISSED_KEY) !== 'true')
+
+  function dismissWelcome() {
+    localStorage.setItem(WELCOME_DISMISSED_KEY, 'true')
+    setShowWelcome(false)
+  }
 
   function handleContact(clientId: string) {
     navigate(`/signal?client=${clientId}`)
@@ -111,6 +121,8 @@ function App() {
         <Route path="/keep" element={<KeepPage initialSelectedId={clientParam} />} />
         <Route path="*" element={<Navigate to="/detect" replace />} />
       </Routes>
+
+      {showWelcome && <WelcomeOverlay onDismiss={dismissWelcome} />}
     </div>
   )
 }
