@@ -134,15 +134,15 @@ interface StatCardProps {
 function StatCard({ label, value, comparison, changeValue, changeDirection, sentiment, Icon }: StatCardProps) {
   const ChangeArrow = changeDirection === 'up' ? ArrowUpIcon : ArrowDownIcon
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="flex items-center justify-between">
-        <div className="text-base font-medium text-gray-900">{label}</div>
+        <div className="text-sm font-medium text-gray-900 sm:text-base">{label}</div>
         <span className="text-brand">
           <Icon />
         </span>
       </div>
-      <div className="mt-4 flex items-center gap-2">
-        <span className="text-3xl font-bold text-gray-900">{value}</span>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="text-2xl font-bold text-gray-900 sm:text-3xl">{value}</span>
         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${sentimentClasses[sentiment]}`}>
           <ChangeArrow />
           {changeValue}
@@ -362,7 +362,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
   const activeFilterCount = segmentFilter.size + activeDateFilterCount
 
   return (
-    <div className="flex-1 px-8 py-8">
+    <div className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
       <div className="flex items-start justify-between gap-6">
         <div>
           <FlowSteps current="detect" />
@@ -371,7 +371,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-4 gap-4">
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard
           label="Flagged today"
           value={String(flaggedToday)}
@@ -410,8 +410,8 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
         />
       </div>
 
-      <div className="mt-10 flex items-center justify-between gap-4">
-        <div className="relative inline-flex gap-1 rounded-lg border border-[#EBE6E7] bg-white p-1">
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative inline-flex max-w-full gap-1 self-start overflow-x-auto rounded-lg border border-[#EBE6E7] bg-white p-1">
           <span
             className={`pointer-events-none absolute inset-y-1 rounded bg-brand shadow-[0_2px_4px_0_rgba(0,0,0,0.15)] ${
               indicatorAnimated ? 'transition-all duration-300 ease-out' : ''
@@ -429,7 +429,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                 }}
                 type="button"
                 onClick={() => handleFilterClick(option)}
-                className={`relative z-10 flex cursor-pointer items-center gap-1.5 rounded px-4 py-1.5 text-sm font-medium transition-colors ${
+                className={`relative z-10 flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                   isActive ? 'text-white' : 'text-gray-800 hover:text-gray-900'
                 }`}
               >
@@ -440,8 +440,8 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
           })}
         </div>
 
-        <div ref={actionsRef} className="flex items-center gap-2">
-          <div className="relative">
+        <div ref={actionsRef} className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-auto">
             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
               <SearchIcon />
             </span>
@@ -450,7 +450,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search conversations..."
-              className="w-56 rounded-lg border border-gray-200 py-1.5 pl-9 pr-3 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20"
+              className="w-full rounded-lg border border-gray-200 py-1.5 pl-9 pr-3 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 sm:w-56"
             />
           </div>
 
@@ -467,7 +467,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                 Sort
               </button>
               {openMenu === 'sort' && (
-                <div className="absolute right-0 top-full z-20 mt-2 w-48 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                <div className="absolute left-0 top-full z-20 mt-2 w-48 rounded-lg border border-gray-200 bg-white p-1 shadow-lg sm:left-auto sm:right-0">
                   {sortOptions.map((option) => (
                     <button
                       key={option.field}
@@ -517,7 +517,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                 )}
               </button>
               {openMenu === 'filter' && (
-                <div className="absolute right-0 top-full z-20 mt-2 w-64 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                <div className="absolute left-0 top-full z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white p-1 shadow-lg sm:left-auto sm:right-0">
                   <div className="px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-gray-400">Segment</div>
                   {segmentOptions.map((segment) => (
                     <label
@@ -618,7 +618,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
               Export
             </button>
             {openMenu === 'export' && (
-              <div className="absolute right-0 top-full z-20 mt-2 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+              <div className="absolute left-0 top-full z-20 mt-2 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg sm:left-auto sm:right-0">
                 <button
                   type="button"
                   onClick={handleExportCsv}
@@ -646,8 +646,8 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
         </div>
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-xl border border-gray-200">
-        <table className="w-full text-left text-sm">
+      <div className="mt-4 overflow-x-auto rounded-xl border border-gray-200">
+        <table className="w-full min-w-[720px] text-left text-sm">
           <thead>
             <tr className="bg-gray-50 text-xs font-medium uppercase tracking-wide text-gray-400">
               <th className="px-4 py-2.5 font-medium">Name</th>
@@ -686,7 +686,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                         onClick={() => openClientPanel(row)}
                         className="cursor-pointer border-t border-gray-100 transition-colors hover:bg-brand/10"
                       >
-                        <td className="px-10 py-3">
+                        <td className="whitespace-nowrap px-10 py-3">
                           <div className="flex items-center gap-2.5">
                             {portraitId ? (
                               <img
@@ -704,25 +704,25 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                             <span className="font-medium text-gray-900">{row.name}</span>
                           </div>
                         </td>
-                        {visibleColumns.segment && <td className="px-4 py-3 text-gray-500">{row.segment}</td>}
+                        {visibleColumns.segment && <td className="whitespace-nowrap px-4 py-3 text-gray-500">{row.segment}</td>}
                         {visibleColumns.company && (
-                          <td className="px-4 py-3 text-gray-900">
+                          <td className="whitespace-nowrap px-4 py-3 text-gray-900">
                             <div className="flex items-center gap-2">
                               {CompanyLogo && <CompanyLogo />}
                               {row.company}
                             </div>
                           </td>
                         )}
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${health.badge}`}>
                             <span className={`h-1.5 w-1.5 rounded-full ${health.dot}`} />
                             {healthLabel[row.risk]} · {row.healthScore}
                           </span>
                         </td>
-                        {visibleColumns.ltv && <td className="px-4 py-3 text-gray-900">{row.ltv}</td>}
+                        {visibleColumns.ltv && <td className="whitespace-nowrap px-4 py-3 text-gray-900">{row.ltv}</td>}
                         {visibleColumns.trend && (
                           <td
-                            className={`px-4 py-3 ${
+                            className={`whitespace-nowrap px-4 py-3 ${
                               row.trendDirection === 'down'
                                 ? 'text-red-600'
                                 : row.trendDirection === 'up'
@@ -734,7 +734,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                           </td>
                         )}
                         {visibleColumns.activity && (
-                          <td className="px-4 py-3">
+                          <td className="whitespace-nowrap px-4 py-3">
                             {row.trendDirection === 'down' && (
                               <span className="text-red-500">
                                 <ArrowDownIcon />
@@ -749,7 +749,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                           </td>
                         )}
                         {visibleColumns.status && (
-                          <td className="px-4 py-3">
+                          <td className="whitespace-nowrap px-4 py-3">
                             <span
                               className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${engagement.className}`}
                             >
@@ -758,7 +758,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                           </td>
                         )}
                         {visibleColumns.contact && (
-                          <td className="px-4 py-3">
+                          <td className="whitespace-nowrap px-4 py-3">
                             <button
                               type="button"
                               onClick={(event) => {

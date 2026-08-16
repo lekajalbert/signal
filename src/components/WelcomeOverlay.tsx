@@ -34,7 +34,7 @@ export default function WelcomeOverlay({ onDismiss }: { onDismiss: () => void })
       }`}
     >
       <div
-        className={`w-full max-w-lg rounded-2xl bg-white p-8 shadow-2xl transition-all duration-300 ease-out ${
+        className={`max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl transition-all duration-300 ease-out sm:p-8 ${
           visible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
         }`}
       >
