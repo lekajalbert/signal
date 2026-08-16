@@ -83,15 +83,15 @@ interface StatCardProps {
 
 function StatCard({ label, value, comparison, changeValue, Icon }: StatCardProps) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="flex items-center justify-between">
-        <div className="text-base font-medium text-gray-900">{label}</div>
+        <div className="text-sm font-medium text-gray-900 sm:text-base">{label}</div>
         <span className="text-brand">
           <Icon />
         </span>
       </div>
-      <div className="mt-4 flex items-center gap-2">
-        <span className="text-3xl font-bold text-gray-900">{value}</span>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="text-2xl font-bold text-gray-900 sm:text-3xl">{value}</span>
         <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600">
           <ArrowUpIcon />
           {changeValue}
@@ -257,14 +257,14 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
   const ltvRecovered = recovered.reduce((sum, row) => sum + parseLtv(row.ltv), 0)
 
   return (
-    <div className="flex-1 px-8 py-8">
+    <div className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
       <div>
         <FlowSteps current="keep" />
         <h1 className="mt-2 text-3xl font-bold text-gray-900">Keep</h1>
         <p className="mt-1 text-gray-500">One click launches an AI-drafted win-back message for every flagged client.</p>
       </div>
 
-      <div className="mt-6 grid grid-cols-4 gap-4">
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard label="Needs outreach" value={String(needsOutreach.length)} comparison="6" changeValue="-50%" Icon={AlertTriangleIcon} />
         <StatCard label="Awaiting response" value={String(awaitingResponse.length)} comparison="1" changeValue="+300%" Icon={SendIcon} />
         <StatCard label="Response rate" value={`${responseRate}%`} comparison="18%" changeValue="+7%" Icon={ChecklistIcon} />
@@ -275,11 +275,15 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
         <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Needs outreach ({needsOutreach.length})</h2>
         <div className="mt-3 space-y-3">
           {needsOutreach.map((row) => (
-            <div key={row.id} className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <div className="w-48 shrink-0">
+            <div key={row.id} className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:gap-4">
+              <div className="flex items-center gap-3 lg:w-48 lg:shrink-0">
                 <ClientIdentity row={row} />
+                <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium lg:hidden ${healthStyles[row.risk].badge}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${healthStyles[row.risk].dot}`} />
+                  {healthLabel[row.risk]}
+                </span>
               </div>
-              <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${healthStyles[row.risk].badge}`}>
+              <span className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium lg:inline-flex ${healthStyles[row.risk].badge}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${healthStyles[row.risk].dot}`} />
                 {healthLabel[row.risk]}
               </span>
@@ -294,7 +298,7 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
               <button
                 type="button"
                 onClick={() => openCompose(row)}
-                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand/90"
+                className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand/90 lg:w-auto"
               >
                 <SparkleIcon />
                 Send win-back message
@@ -309,7 +313,7 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
         </div>
       </div>
 
-      <div className="mt-10 grid grid-cols-2 gap-6">
+      <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Awaiting response ({awaitingResponse.length})</h2>
           <div className="mt-3 space-y-2">
@@ -380,7 +384,7 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
 
       <div className="mt-10">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Recovered ({recovered.length})</h2>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {recovered.map((row) => (
             <button
               key={row.id}

@@ -69,12 +69,12 @@ function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <header className="flex h-16 items-center gap-2 border-b border-gray-200 px-6">
+      <header className="flex h-16 items-center gap-2 border-b border-gray-200 px-4 sm:px-6">
         <div className="flex flex-1 items-center">
           <img src="/armin-logo-blue.svg" alt="Chatarmin" className="h-4 w-auto" />
         </div>
 
-        <div className="relative inline-flex gap-2">
+        <div className="relative inline-flex gap-1 sm:gap-2">
           <span
             className={`pointer-events-none absolute inset-y-0 rounded-lg border border-[#EBE6E7] bg-white shadow-[0_2px_4px_0_rgba(0,0,0,0.15)] ${
               indicatorAnimated ? 'transition-all duration-300 ease-out' : ''
@@ -91,7 +91,7 @@ function App() {
                 }}
                 type="button"
                 onClick={() => handleStepClick(step.id)}
-                className={`group relative z-10 flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                className={`group relative z-10 flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors sm:px-3.5 ${
                   isActive ? 'text-gray-900' : 'text-[#999999] hover:text-black'
                 }`}
               >
@@ -102,7 +102,7 @@ function App() {
                 >
                   <step.Icon />
                 </span>
-                {step.label}
+                <span className="hidden sm:inline">{step.label}</span>
               </button>
             )
           })}

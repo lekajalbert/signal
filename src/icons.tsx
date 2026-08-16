@@ -295,6 +295,14 @@ export function NewBalanceLogo() {
   )
 }
 
+export function BackIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10 3L5 8L10 13" />
+    </svg>
+  )
+}
+
 export function SparkleIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
