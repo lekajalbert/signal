@@ -1,4 +1,4 @@
-# Signal by Chatarmin
+# Signal
 
 Signal is a churn-risk workspace for e-commerce support teams. It surfaces customers who are showing signs of churning, explains *why* they were flagged, and lets a team member send an AI-drafted win-back message in a single click — then tracks the outcome all the way through to recovery.
 
@@ -37,8 +37,6 @@ src/
   lib/
     conversationDisplay.ts    # Shared style/label maps, portrait + logo lookups
     format.ts                  # Small formatting/parsing helpers (dates, currency, LTV)
-public/
-  armin-logo-blue.svg          # Chatarmin logo used in the header
 vercel.json                   # SPA rewrite rule (see Deployment below)
 ```
 
@@ -52,8 +50,8 @@ vercel.json                   # SPA rewrite rule (see Deployment below)
 ### Installation
 
 ```bash
-git clone https://github.com/lekajalbert/chatarmin-signal.git
-cd chatarmin-signal
+git clone https://github.com/lekajalbert/signal.git
+cd signal
 npm install
 ```
 
