@@ -38,7 +38,7 @@ export default function WelcomeOverlay({ onDismiss }: { onDismiss: () => void })
           visible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
         }`}
       >
-        <img src="/armin-logo-blue.svg" alt="Chatarmin" className="h-5 w-auto" />
+        <span className="text-xl font-bold text-brand">Signal</span>
 
         <h1 className="mt-6 text-2xl font-bold text-gray-900">Spot churn early. Win customers back fast.</h1>
         <p className="mt-2 text-sm text-gray-500">

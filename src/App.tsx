@@ -71,7 +71,7 @@ function App() {
     <div className="flex min-h-screen flex-col bg-white">
       <header className="flex h-16 items-center gap-2 border-b border-gray-200 px-4 sm:px-6">
         <div className="flex flex-1 items-center">
-          <img src="/armin-logo-blue.svg" alt="Chatarmin" className="h-4 w-auto" />
+          <span className="text-lg font-bold text-brand">Signal</span>
         </div>
 
         <div className="relative inline-flex gap-1 sm:gap-2">
