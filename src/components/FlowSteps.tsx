@@ -15,7 +15,7 @@ export default function FlowSteps({ current }: { current: (typeof flowSteps)[num
           {step.id === current ? (
             <span className="text-brand">{step.label}</span>
           ) : (
-            <Link to={`/${step.id}`} className="text-gray-400 hover:text-gray-600">
+            <Link to={`/${step.id}`} className="-mx-1 -my-2 inline-block px-1 py-2 text-gray-400 hover:text-gray-600">
               {step.label}
             </Link>
           )}

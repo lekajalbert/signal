@@ -425,7 +425,7 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
                 <button
                   type="button"
                   onClick={closeCompose}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-brand/10 hover:text-gray-700"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-brand/10 hover:text-gray-700"
                 >
                   <CloseIcon />
                 </button>
@@ -478,7 +478,7 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
                       <button
                         type="button"
                         onClick={regenerateDraft}
-                        className="cursor-pointer text-xs font-medium text-brand hover:underline"
+                        className="-my-2 cursor-pointer px-1 py-2 text-xs font-medium text-brand hover:underline"
                       >
                         Regenerate
                       </button>
@@ -526,7 +526,7 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
                             <button
                               type="button"
                               onClick={regenerateFollowUp}
-                              className="cursor-pointer text-xs font-medium text-brand hover:underline"
+                              className="-my-2 cursor-pointer px-1 py-2 text-xs font-medium text-brand hover:underline"
                             >
                               Regenerate
                             </button>
@@ -594,19 +594,19 @@ export default function KeepPage({ initialSelectedId }: { initialSelectedId?: st
 
               {status === 'responded' && (
                 <div className="border-t border-gray-100 px-6 py-5">
-                  <div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+                  <div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1">
                     <input
                       type="text"
                       placeholder={`Reply to ${selected.name.split(' ')[0]}...`}
                       value={replyDraft}
                       onChange={(event) => setReplyDraft(event.target.value)}
-                      className="flex-1 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none"
+                      className="flex-1 bg-transparent py-2 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={sendReply}
                       disabled={!replyDraft.trim()}
-                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand text-white hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand text-white hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <SendIcon />
                     </button>

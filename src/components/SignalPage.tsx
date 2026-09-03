@@ -123,7 +123,7 @@ export default function SignalPage({
                 key={option}
                 type="button"
                 onClick={() => setActiveFilter(option)}
-                className={`flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-2 text-xs font-medium transition-colors ${
                   isActive ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
@@ -182,7 +182,7 @@ export default function SignalPage({
             <button
               type="button"
               onClick={() => setMobileView('list')}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-brand/10 hover:text-gray-700 lg:hidden"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-brand/10 hover:text-gray-700 lg:hidden"
             >
               <BackIcon />
             </button>
@@ -230,18 +230,18 @@ export default function SignalPage({
         </div>
 
         <div className="border-t border-gray-100 px-6 py-4">
-          <div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+          <div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1">
             <input
               type="text"
               placeholder="Type a message..."
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              className="flex-1 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none"
+              className="flex-1 bg-transparent py-2 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none"
             />
             <button
               type="button"
               disabled={!draft.trim()}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand text-white hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand text-white hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <SendIcon />
             </button>
