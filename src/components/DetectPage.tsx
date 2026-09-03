@@ -765,7 +765,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                                 event.stopPropagation()
                                 onContact(row.id)
                               }}
-                              className="flex cursor-pointer items-center gap-1.5 rounded-sm bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand/90"
+                              className="flex cursor-pointer items-center gap-1.5 rounded-sm bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand/90"
                             >
                               <ContactIcon />
                               Contact
@@ -808,7 +808,7 @@ export default function DetectPage({ onContact }: { onContact: (clientId: string
                 <button
                   type="button"
                   onClick={closeClientPanel}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-brand/10 hover:text-gray-700"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-brand/10 hover:text-gray-700"
                 >
                   <CloseIcon />
                 </button>
